@@ -252,10 +252,10 @@ to (X2,Y2) cut by a grid with spacing +CELL-WIDTH+."
   "A cell used to represent the partial area covered by a line
 passing by a corresponding pixel. The cell alone doesn't hold all
 the information to calculate the area."
-  (x 0 :type integer)
-  (y 0 :type integer)
-  (cover 0 :type integer)
-  (area 0 :type integer))
+  (x 0 :type fixnum)
+  (y 0 :type fixnum)
+  (cover 0 :type fixnum)
+  (area 0 :type fixnum))
 
 (declaim (inline cell-empty-p))
 (defun cell-empty-p (cell)
@@ -368,7 +368,7 @@ coordinate.
 
 Returns the current cell."
   (let ((current-cell (state-current-cell state)))
-    (declare (cell current-cell))
+    (declare (type cell current-cell))
     (when (or (/= x (cell-x current-cell))
               (/= y (cell-y current-cell)))
       ;; Store the current cell, then reset it.
@@ -408,7 +408,7 @@ not depend on +CELL-WIDTH+."
 (defun compute-alpha (cover area)
   "Compute the alpha value given the accumulated cover and the
 actual area of a cell."
-  (truncate (- (* 2 +cell-width+ cover) area)
+  (truncate (- (the fixnum (* 2 +cell-width+ cover)) area)
             +alpha-divisor+))
 
 (defun freeze-state (state)
@@ -465,11 +465,15 @@ with SCANLINE-SWEEP."
   "Call FUNCTION for each pixel on the polygon covered by
 SCANLINE. The pixels are scanned in increasing X. The sweep can
 be limited to a range by START (included) or/and END (excluded)."
-  (declare (optimize speed (debug 0) (safety 0) (space 2)))
+  (declare (optimize speed (debug 0) (safety 0) (space 2))
+           (type function function)
+           (type (or null function) function-span)
+           (type (or null fixnum) start end))
   (let ((cover 0)
         (y (scanline-y scanline))
         (cells scanline)
         (last-x nil))
+    (declare (type fixnum cover))
     (when start
       ;; skip initial cells that are before START
       (loop while (and cells (< (cell-x (car cells)) start))
@@ -484,6 +488,7 @@ be limited to a range by START (included) or/and END (excluded)."
               (unless (zerop alpha)
                 (let ((start-x (if start (max start (1+ last-x)) (1+ last-x)))
                       (end-x (if end (min end x) x)))
+                  (declare (type fixnum start-x end-x))
                   (if function-span
                       (funcall function-span start-x end-x y alpha)
                       (loop for ix from start-x below end-x

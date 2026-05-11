@@ -1555,6 +1555,7 @@ reached."
                      (when xi
                        (path-extend current (make-straight-line) (make-point xi yi))))))))
       (multiple-value-bind (i1 k1 e1) (next)
+        (declare (ignore i1))
         (let ((first-knot k1))
           (when k1
             (cond
@@ -1564,6 +1565,7 @@ reached."
               (t
                (loop
                   (multiple-value-bind (i2 k2 e2) (next)
+                    (declare (ignore i2))
                     (clip-left k1 k2)
                     (when e2
                       (if (eq (path-type path) :open-polyline)
@@ -1571,7 +1573,6 @@ reached."
                             (path-extend current (make-straight-line) k2))
                           (clip-left k2 first-knot))
                       (return))
-                    (setf i1 i2)
                     (setf k1 k2)))))))))
     (push current result)
     result))
